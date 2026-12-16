@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VetCaja - Control Diario de Clínica Veterinaria</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        vet: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            800: '#115e59',
+                            900: '#134e4a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar for clean tables */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <!-- Brand & Date -->
+                <div class="flex items-center gap-3">
+                    <div class="bg-vet-600 text-white p-2.5 rounded-xl shadow-sm flex-shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">VetCaja - Control Diario</h1>
+                            <span id="status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                Caja Abierta
+                            </span>
+                        </div>
+                        <p id="current-date" class="text-xs sm:text-sm text-slate-500 font-medium mt-0.5 capitalize">Cargando fecha...</p>
+                    </div>
+                </div>
+
+                <!-- Opening Balance & Close Cash Register Action -->
+                <div class="flex flex-wrap items-center gap-3 justify-between sm:justify-end bg-slate-50 md:bg-transparent p-2.5 md:p-0 rounded-xl border border-slate-200 md:border-none">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-medium text-slate-500">Apertura Caja Chica:</span>
+                        <button onclick="openEditInitialModal()" title="Editar saldo inicial del día" class="inline-flex items-center gap-1.5 text-sm font-bold text-slate-800 bg-white border border-slate-200 hover:border-vet-500 px-2.5 py-1.5 rounded-lg transition shadow-xs">
+                            <span id="initial-cash-display">500.000 Gs.</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <button onclick="openArqueoModal()" class="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition active:scale-[0.99]">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-vet-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                        </svg>
+                        Cerrar / Arquear Caja
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- 3 Real-Time Balance Cards -->
+        <section aria-label="Saldos en Tiempo Real" class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+            <!-- Card 1: Caja Chica / Diaria -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs relative overflow-hidden">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-vet-700">Caja Chica / Diaria</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Efectivo físico en mostrador</p>
+                    </div>
+                    <div class="p-2.5 bg-vet-50 text-vet-600 rounded-xl">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <div id="balance-caja" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">0 Gs.</div>
+                    <div class="mt-2 flex items-center gap-3 text-xs text-slate-500">
+                        <span id="caja-in-summary" class="text-emerald-600 font-medium">+0 Gs. hoy</span>
+                        <span>•</span>
+                        <span id="caja-out-summary" class="text-rose-600 font-medium">-0 Gs. hoy</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 2: Cuenta Bancaria -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs relative overflow-hidden">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-sky-700">Cuenta Bancaria</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Transferencias y POS acreditados</p>
+                    </div>
+                    <div class="p-2.5 bg-sky-50 text-sky-600 rounded-xl">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <div id="balance-banco" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">0 Gs.</div>
+                    <div class="mt-2 flex items-center gap-2 text-xs text-slate-500">
+                        <span>Saldo base inicial: <strong id="initial-bank-display" class="text-slate-700">3.200.000 Gs.</strong></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 3: POS Pendiente -->
+            <div class="bg-white rounded-2xl p-5 border border-amber-200/80 shadow-xs relative overflow-hidden">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-amber-700">POS (Por Acreditar)</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Cobros con tarjeta en tránsito</p>
+                    </div>
+                    <div class="p-2.5 bg-amber-50 text-amber-600 rounded-xl">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <div id="balance-pos" class="text-2xl sm:text-3xl font-extrabold text-amber-600 tracking-tight">0 Gs.</div>
+                    <div class="mt-2 flex items-center justify-between text-xs">
+                        <span id="pos-pending-count" class="inline-flex items-center gap-1 font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md">
+                            0 operaciones pendientes
+                        </span>
+                        <button onclick="switchTab('pos')" class="text-vet-700 hover:text-vet-800 font-semibold underline">
+                            Conciliar →
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Quick Movement Registration Panel -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900">Registrar Movimiento Rápido</h2>
+                    <p class="text-xs text-slate-500">Anota entradas, salidas de caja chica o cobros con tarjeta al instante.</p>
+                </div>
+
+                <!-- Movement Type Pills -->
+                <div class="inline-flex p-1 bg-slate-100 rounded-xl self-start sm:self-auto" role="tablist">
+                    <button type="button" id="pill-ingreso" onclick="setMovementType('INGRESO')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-emerald-600 text-white shadow-xs">
+                        <span>+ Ingreso</span>
+                    </button>
+                    <button type="button" id="pill-egreso" onclick="setMovementType('EGRESO')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
+                        <span>- Egreso</span>
+                    </button>
+                    <button type="button" id="pill-transferencia" onclick="setMovementType('TRANSFERENCIA')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
+                        <span>⇄ Transferencia Interna</span>
+                    </button>
+                </div>
+            </div>
+
+            <form id="movement-form" onsubmit="handleAddMovement(event)" class="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
+                
+                <!-- Standard Account Selector (Shown for Ingreso / Egreso) -->
+                <div id="field-account-single" class="lg:col-span-3">
+                    <label for="input-account" class="block text-xs font-semibold text-slate-700 mb-1.5">Cuenta / Medio</label>
+                    <select id="input-account" onchange="handleAccountChange()" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-vet-500 focus:ring-2 focus:ring-vet-500/20 outline-none transition">
+                        <option value="CAJA">💵 Caja Chica (Efectivo)</option>
+                        <option value="BANCO">🏦 Cuenta Bancaria (Transf.)</option>
+                        <option value="POS">💳 POS (Tarjeta)</option>
+                    </select>
+                </div>
+
+                <!-- Transfer From/To Selectors (Shown only for Transferencia) -->
+                <div id="field-account-transfer" class="hidden lg:col-span-4 grid grid-cols-2 gap-2">
+                    <div>
+                        <label for="input-from-account" class="block text-xs font-semibold text-slate-700 mb-1.5">Sale de</label>
+                        <select id="input-from-account" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 focus:border-vet-500 outline-none">
+                            <option value="CAJA">💵 Caja Chica</option>
+                            <option value="POS">💳 POS Pendiente</option>
+                            <option value="BANCO">🏦 Banco</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="input-to-account" class="block text-xs font-semibold text-slate-700 mb-1.5">Entra a</label>
+                        <select id="input-to-account" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 focus:border-vet-500 outline-none">
+                            <option value="BANCO">🏦 Cuenta Banco</option>
+                            <option value="CAJA">💵 Caja Chica</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Category Selector -->
+                <div id="field-category" class="lg:col-span-3">
+                    <label for="input-category" class="block text-xs font-semibold text-slate-700 mb-1.5">Categoría / Concepto</label>
+                    <select id="input-category" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-vet-500 focus:ring-2 focus:ring-vet-500/20 outline-none transition">
+                        <!-- Populated dynamically -->
+                    </select>
+                </div>
+
+                <!-- Amount Input -->
+                <div class="lg:col-span-2">
+                    <label for="input-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Monto (Gs.)</label>
+                    <div class="relative">
+                        <input type="text" id="input-amount" inputmode="numeric" required placeholder="Ej: 150.000" oninput="formatCurrencyInput(this)" class="w-full rounded-xl border border-slate-300 bg-white pl-3.5 pr-10 py-2.5 text-sm font-bold text-slate-900 focus:border-vet-500 focus:ring-2 focus:ring-vet-500/20 outline-none transition">
+                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">Gs.</span>
+                    </div>
+                </div>
+
+                <!-- Person / Client / Supplier -->
+                <div id="field-person" class="lg:col-span-4">
+                    <label for="input-person" class="block text-xs font-semibold text-slate-700 mb-1.5">Persona / Cliente / Proveedor <span class="text-rose-500">*</span></label>
+                    <input type="text" id="input-person" required placeholder="Ej: Juan Pérez - Baño Toby / Prov. Vet" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:border-vet-500 focus:ring-2 focus:ring-vet-500/20 outline-none transition">
+                </div>
+
+                <!-- Receipt / POS Voucher Number -->
+                <div id="field-voucher" class="lg:col-span-3">
+                    <label for="input-voucher" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                        N° Comprobante / Cupón POS
+                        <span id="pos-voucher-hint" class="hidden ml-1 text-[11px] font-bold text-amber-600">(Recomendado)</span>
+                    </label>
+                    <input type="text" id="input-voucher" placeholder="Ej: Cupón #048 / Fact. 102" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:border-vet-500 focus:ring-2 focus:ring-vet-500/20 outline-none transition">
+                </div>
+
+                <!-- Submit Button -->
+                <div class="lg:col-span-9 flex items-end justify-end">
+                    <button type="submit" id="submit-btn" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-vet-600 hover:bg-vet-700 text-white font-semibold text-sm px-6 py-2.5 rounded-xl shadow-sm transition active:scale-[0.99]">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                        </svg>
+                        <span>Registrar Movimiento</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Main Tabs Navigation & Views -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <!-- Tabs Header -->
+            <div class="border-b border-slate-200 bg-slate-50/70 px-4 sm:px-6 pt-3 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex gap-2 sm:gap-6">
+                    <button id="tab-btn-diario" onclick="switchTab('diario')" class="pb-3.5 px-1 border-b-2 border-vet-600 text-vet-700 font-bold text-sm flex items-center gap-2 transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                        </svg>
+                        <span>Movimientos del Día (Libro Diario)</span>
+                        <span id="badge-total-movs" class="bg-vet-100 text-vet-800 text-xs px-2 py-0.5 rounded-full">0</span>
+                    </button>
+
+                    <button id="tab-btn-pos" onclick="switchTab('pos')" class="pb-3.5 px-1 border-b-2 border-transparent text-slate-500 hover:text-slate-800 font-semibold text-sm flex items-center gap-2 transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span>Control de POS (Conciliación)</span>
+                        <span id="badge-pending-pos" class="bg-amber-100 text-amber-800 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB 1: LIBRO DIARIO -->
+            <div id="view-diario" class="p-4 sm:p-6">
+                <!-- Quick Filters -->
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div class="flex flex-wrap items-center gap-1.5" id="filter-buttons">
+                        <button onclick="setFilter('ALL')" data-filter="ALL" class="filter-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white transition">Todos</button>
+                        <button onclick="setFilter('INGRESO')" data-filter="INGRESO" class="filter-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Ingresos (+)</button>
+                        <button onclick="setFilter('EGRESO')" data-filter="EGRESO" class="filter-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Egresos (-)</button>
+                        <span class="text-slate-300 mx-1">|</span>
+                        <button onclick="setFilter('CAJA')" data-filter="CAJA" class="filter-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">💵 Caja Chica</button>
+                        <button onclick="setFilter('BANCO')" data-filter="BANCO" class="filter-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">🏦 Banco</button>
+                        <button onclick="setFilter('POS')" data-filter="POS" class="filter-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">💳 POS</button>
+                    </div>
+
+                    <div class="text-xs text-slate-500">
+                        Mostrando <strong id="visible-count" class="text-slate-800">0</strong> registros
+                    </div>
+                </div>
+
+                <!-- Responsive Table -->
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="min-w-full divide-y divide-slate-200 text-sm">
+                        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            <tr>
+                                <th class="px-4 py-3 text-left">Hora</th>
+                                <th class="px-4 py-3 text-left">Tipo</th>
+                                <th class="px-4 py-3 text-left">Cuenta / Medio</th>
+                                <th class="px-4 py-3 text-left">Categoría</th>
+                                <th class="px-4 py-3 text-left">Persona / Detalle</th>
+                                <th class="px-4 py-3 text-left">Comprobante</th>
+                                <th class="px-4 py-3 text-right">Monto</th>
+                                <th class="px-4 py-3 text-center">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="movements-table-body" class="divide-y divide-slate-100 bg-white">
+                            <!-- Rows rendered dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 2: CONTROL DE POS -->
+            <div id="view-pos" class="hidden p-4 sm:p-6">
+                <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-4 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="text-sm font-bold text-amber-900">Conciliación de Cobros con Tarjeta (POS → Banco)</h3>
+                        <p class="text-xs text-amber-800 mt-0.5">Selecciona los cupones que ya aparecieron acreditados en el extracto de la cuenta bancaria para transferir el saldo.</p>
+                    </div>
+                    <button id="btn-reconcile-pos" onclick="reconcileSelectedPOS()" disabled class="inline-flex items-center justify-center gap-2 bg-emerald-600 disabled:bg-slate-300 disabled:cursor-not-allowed hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-xs transition shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                        <span id="btn-reconcile-text">Confirmar Acreditación en Banco (0 Gs.)</span>
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="min-w-full divide-y divide-slate-200 text-sm">
+                        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            <tr>
+                                <th class="px-4 py-3 text-center w-12">
+                                    <input type="checkbox" id="select-all-pos" onchange="toggleSelectAllPOS(this)" class="rounded border-slate-300 text-vet-600 focus:ring-vet-500 h-4 w-4 cursor-pointer">
+                                </th>
+                                <th class="px-4 py-3 text-left">Hora</th>
+                                <th class="px-4 py-3 text-left">N° Cupón / Lote</th>
+                                <th class="px-4 py-3 text-left">Cliente / Servicio</th>
+                                <th class="px-4 py-3 text-left">Categoría</th>
+                                <th class="px-4 py-3 text-left">Estado</th>
+                                <th class="px-4 py-3 text-right">Monto</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pos-table-body" class="divide-y divide-slate-100 bg-white">
+                            <!-- POS rows rendered dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL 1: ARQUEO / CIERRE DE CAJA -->
+    <div id="modal-arqueo" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-vet-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                    </svg>
+                    <h3 class="text-base font-bold">Arqueo y Cierre de Caja Diaria</h3>
+                </div>
+                <button onclick="closeArqueoModal()" class="text-slate-400 hover:text-white transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <!-- Resumen del Sistema -->
+                <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2.5 text-sm">
+                    <div class="flex justify-between text-slate-600">
+                        <span>Saldo Inicial de Caja Chica:</span>
+                        <span id="arqueo-inicial" class="font-semibold text-slate-800">0 Gs.</span>
+                    </div>
+                    <div class="flex justify-between text-emerald-600">
+                        <span>+ Ingresos en Efectivo:</span>
+                        <span id="arqueo-ingresos" class="font-semibold">+0 Gs.</span>
+                    </div>
+                    <div class="flex justify-between text-rose-600">
+                        <span>- Egresos / Pagos en Efectivo:</span>
+                        <span id="arqueo-egresos" class="font-semibold">-0 Gs.</span>
+                    </div>
+                    <div class="border-t border-slate-200 pt-2.5 flex justify-between items-center">
+                        <span class="font-bold text-slate-900">Efectivo esperado según sistema:</span>
+                        <span id="arqueo-esperado" class="text-lg font-extrabold text-vet-700">0 Gs.</span>
+                    </div>
+                </div>
+
+                <!-- Conteo Físico -->
+                <div>
+                    <label for="arqueo-fisico-input" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
+                        Efectivo Físico Contado en Mostrador (Gs.)
+                    </label>
+                    <input type="text" id="arqueo-fisico-input" inputmode="numeric" placeholder="Ingresa el total contado en billetes/monedas" oninput="formatCurrencyInput(this); calculateArqueoDiff();" class="w-full rounded-xl border-2 border-slate-300 focus:border-vet-600 px-4 py-3 text-lg font-extrabold text-slate-900 outline-none transition">
+                </div>
+
+                <!-- Resultado del Arqueo -->
+                <div id="arqueo-result-box" class="rounded-xl p-4 border border-slate-200 bg-slate-50 text-center">
+                    <p class="text-xs text-slate-500">Ingresa el monto contado arriba para verificar si la caja cuadra.</p>
+                </div>
+
+                <!-- Resumen Informativo Banco y POS -->
+                <div class="grid grid-cols-2 gap-3 pt-1 text-xs">
+                    <div class="p-3 rounded-xl bg-sky-50 border border-sky-100">
+                        <span class="text-sky-700 font-medium block">Saldo en Banco</span>
+                        <strong id="arqueo-banco-info" class="text-sky-950 text-sm font-bold">0 Gs.</strong>
+                    </div>
+                    <div class="p-3 rounded-xl bg-amber-50 border border-amber-100">
+                        <span class="text-amber-700 font-medium block">POS Pendiente</span>
+                        <strong id="arqueo-pos-info" class="text-amber-950 text-sm font-bold">0 Gs.</strong>
+                    </div>
+                </div>
+
+                <!-- Botones -->
+                <div class="flex items-center justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeArqueoModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+                        Cancelar
+                    </button>
+                    <button type="button" onclick="confirmCloseRegister()" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-vet-600 hover:bg-vet-700 text-white shadow-sm transition">
+                        Confirmar Cierre del Día
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: EDITAR SALDO INICIAL -->
+    <div id="modal-initial" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 p-6 space-y-4">
+            <h3 class="text-base font-bold text-slate-900">Editar Saldos Iniciales del Día</h3>
+            <p class="text-xs text-slate-500">Define con cuánto dinero abrió hoy la Caja Chica y la Cuenta Bancaria.</p>
+            
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Apertura Caja Chica (Efectivo en Gs.)</label>
+                    <input type="text" id="edit-initial-cash" inputmode="numeric" oninput="formatCurrencyInput(this)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-bold text-slate-900 focus:border-vet-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Saldo Inicial Cuenta Bancaria (Gs.)</label>
+                    <input type="text" id="edit-initial-bank" inputmode="numeric" oninput="formatCurrencyInput(this)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-bold text-slate-900 focus:border-vet-500 outline-none">
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeEditInitialModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+                <button onclick="saveInitialBalances()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-vet-600 hover:bg-vet-700 text-white">Guardar Saldos</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // --- STATE & CONFIGURATION ---
+        const CATEGORIES = {
+            INGRESO: [
+                'Baño y Peluquería',
+                'Consulta Veterinaria',
+                'Medicamentos / Farmacia',
+                'Pet Shop / Alimentos',
+                'Otros Ingresos'
+            ],
+            EGRESO: [
+                'Pago a Proveedores',
+                'Insumos / Compras del día',
+                'Servicios / Gastos fijos',
+                'Retiro',
+                'Otros Egresos'
+            ],
+            TRANSFERENCIA: [
+                'Depósito de Efectivo a Banco',
+                'Acreditación de Lote POS',
+                'Reposición de Caja Chica',
+                'Transferencia entre Cuentas'
+            ]
+        };
+
+        let state = {
+            initialCash: 500000,   // 500.000 Gs. apertura caja chica
+            initialBank: 3200000,  // 3.200.000 Gs. saldo base banco
+            isClosed: false,
+            currentType: 'INGRESO',
+            currentFilter: 'ALL',
+            selectedPosIds: new Set(),
+            movements: [
+                {
+                    id: 1,
+                    time: '08:15',
+                    type: 'INGRESO',
+                    account: 'CAJA',
+                    category: 'Baño y Peluquería',
+                    person: 'Carlos Benítez - Baño y corte perro Max',
+                    voucher: 'Recibo #101',
+                    amount: 90000
+                },
+                {
+                    id: 2,
+                    time: '09:10',
+                    type: 'EGRESO',
+                    account: 'CAJA',
+                    category: 'Insumos / Compras del día',
+                    person: 'Despensa San Roque - Artículos limpieza y café',
+                    voucher: 'Ticket #4412',
+                    amount: 45000
+                },
+                {
+                    id: 3,
+                    time: '10:05',
+                    type: 'INGRESO',
+                    account: 'POS',
+                    category: 'Consulta Veterinaria',
+                    person: 'María Fernanda López - Consulta + Vacuna Sextuple (Luna)',
+                    voucher: 'Cupón POS #0042',
+                    amount: 185000,
+                    posStatus: 'PENDIENTE' // PENDIENTE | ACREDITADO
+                },
+                {
+                    id: 4,
+                    time: '10:50',
+                    type: 'EGRESO',
+                    account: 'CAJA',
+                    category: 'Pago a Proveedores',
+                    person: 'Distribuidora VetSur - Reposición antipulgas',
+                    voucher: 'Fact. 001-002-00489',
+                    amount: 220000
+                },
+                {
+                    id: 5,
+                    time: '11:30',
+                    type: 'INGRESO',
+                    account: 'POS',
+                    category: 'Pet Shop / Alimentos',
+                    person: 'Jorge Ramírez - Balanceado Adulto 15kg',
+                    voucher: 'Cupón POS #0043',
+                    amount: 240000,
+                    posStatus: 'PENDIENTE'
+                },
+                {
+                    id: 6,
+                    time: '12:15',
+                    type: 'INGRESO',
+                    account: 'BANCO',
+                    category: 'Medicamentos / Farmacia',
+                    person: 'Sofía Galeano - Transferencia antibióticos',
+                    voucher: 'Transf. Bancard #9921',
+                    amount: 135000
+                }
+            ]
+        };
+
+        // --- FORMATTING HELPERS ---
+        function formatGs(number) {
+            const num = Math.round(Number(number) || 0);
+            const sign = num < 0 ? '-' : '';
+            const absStr = Math.abs(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            return `${sign}${absStr} Gs.`;
+        }
+
+        function parseGsInput(str) {
+            if (!str) return 0;
+            const cleaned = str.toString().replace(/\./g, '').replace(/[^0-9]/g, '');
+            return parseInt(cleaned, 10) || 0;
+        }
+
+        function formatCurrencyInput(input) {
+            const raw = parseGsInput(input.value);
+            if (raw === 0 && input.value === '') {
+                input.value = '';
+                return;
+            }
+            input.value = raw.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        }
+
+        function getCurrentTimeStr() {
+            const now = new Date();
+            return now.toTimeString().slice(0, 5);
+        }
+
+        function setFormattedDate() {
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            const today = new Date().toLocaleDateString('es-PY', options);
+            document.getElementById('current-date').textContent = today;
+        }
+
+        // --- TOAST NOTIFICATIONS ---
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = type === 'success' 
+                ? 'bg-slate-900 text-white border-vet-500' 
+                : type === 'warning'
+                ? 'bg-amber-900 text-white border-amber-400'
+                : 'bg-rose-900 text-white border-rose-500';
+
+            toast.className = `${colors} border-l-4 px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center justify-between gap-3 pointer-events-auto transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // --- CALCULATIONS ---
+        function calculateBalances() {
+            let caja = state.initialCash;
+            let cajaIn = 0;
+            let cajaOut = 0;
+            let banco = state.initialBank;
+            let posPending = 0;
+            let posPendingCount = 0;
+
+            state.movements.forEach(m => {
+                if (m.type === 'INGRESO') {
+                    if (m.account === 'CAJA') {
+                        caja += m.amount;
+                        cajaIn += m.amount;
+                    } else if (m.account === 'BANCO') {
+                        banco += m.amount;
+                    } else if (m.account === 'POS') {
+                        if (m.posStatus === 'PENDIENTE') {
+                            posPending += m.amount;
+                            posPendingCount++;
+                        } else if (m.posStatus === 'ACREDITADO') {
+                            banco += m.amount;
+                        }
+                    }
+                } else if (m.type === 'EGRESO') {
+                    if (m.account === 'CAJA') {
+                        caja -= m.amount;
+                        cajaOut += m.amount;
+                    } else if (m.account === 'BANCO') {
+                        banco -= m.amount;
+                    } else if (m.account === 'POS') {
+                        posPending -= m.amount;
+                    }
+                } else if (m.type === 'TRANSFERENCIA') {
+                    // Subtract from origin
+                    if (m.fromAccount === 'CAJA') {
+                        caja -= m.amount;
+                        cajaOut += m.amount;
+                    } else if (m.fromAccount === 'BANCO') {
+                        banco -= m.amount;
+                    } else if (m.fromAccount === 'POS') {
+                        posPending -= m.amount;
+                    }
+
+                    // Add to destination
+                    if (m.toAccount === 'CAJA') {
+                        caja += m.amount;
+                        cajaIn += m.amount;
+                    } else if (m.toAccount === 'BANCO') {
+                        banco += m.amount;
+                    } else if (m.toAccount === 'POS') {
+                        posPending += m.amount;
+                    }
+                }
+            });
+
+            return { caja, cajaIn, cajaOut, banco, posPending, posPendingCount };
+        }
+
+        // --- FORM & MOVEMENT TYPE CONTROLS ---
+        function setMovementType(type) {
+            state.currentType = type;
+
+            // Update pill styles
+            const pills = {
+                INGRESO: document.getElementById('pill-ingreso'),
+                EGRESO: document.getElementById('pill-egreso'),
+                TRANSFERENCIA: document.getElementById('pill-transferencia')
+            };
+
+            Object.keys(pills).forEach(key => {
+                pills[key].className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
+            });
+
+            if (type === 'INGRESO') {
+                pills.INGRESO.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-emerald-600 text-white shadow-xs';
+            } else if (type === 'EGRESO') {
+                pills.EGRESO.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-rose-600 text-white shadow-xs';
+            } else {
+                pills.TRANSFERENCIA.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-sky-600 text-white shadow-xs';
+            }
+
+            // Toggle account fields
+            const singleAccountDiv = document.getElementById('field-account-single');
+            const transferAccountDiv = document.getElementById('field-account-transfer');
+            const categoryDiv = document.getElementById('field-category');
+            const posOption = document.querySelector('#input-account option[value="POS"]');
+
+            if (type === 'TRANSFERENCIA') {
+                singleAccountDiv.classList.add('hidden');
+                transferAccountDiv.classList.remove('hidden');
+                categoryDiv.classList.remove('lg:col-span-3');
+                categoryDiv.classList.add('lg:col-span-2');
+            } else {
+                singleAccountDiv.classList.remove('hidden');
+                transferAccountDiv.classList.add('hidden');
+                categoryDiv.classList.remove('lg:col-span-2');
+                categoryDiv.classList.add('lg:col-span-3');
+
+                // Disable POS option for Egreso (you don't pay suppliers using POS terminal)
+                if (type === 'EGRESO') {
+                    posOption.disabled = true;
+                    if (document.getElementById('input-account').value === 'POS') {
+                        document.getElementById('input-account').value = 'CAJA';
+                    }
+                } else {
+                    posOption.disabled = false;
+                }
+            }
+
+            handleAccountChange();
+            populateCategories();
+        }
+
+        function handleAccountChange() {
+            const acc = document.getElementById('input-account').value;
+            const hint = document.getElementById('pos-voucher-hint');
+            const voucherInput = document.getElementById('input-voucher');
+
+            if (state.currentType === 'INGRESO' && acc === 'POS') {
+                hint.classList.remove('hidden');
+                voucherInput.classList.add('border-amber-400', 'bg-amber-50/30');
+                voucherInput.placeholder = 'Ej: Cupón POS #0044';
+            } else {
+                hint.classList.add('hidden');
+                voucherInput.classList.remove('border-amber-400', 'bg-amber-50/30');
+                voucherInput.placeholder = 'Ej: Recibo #105 / Fact. 201';
+            }
+        }
+
+        function populateCategories() {
+            const select = document.getElementById('input-category');
+            const list = CATEGORIES[state.currentType] || [];
+            select.innerHTML = list.map(cat => `<option value="${cat}">${cat}</option>`).join('');
+        }
+
+        function handleAddMovement(e) {
+            e.preventDefault();
+
+            const amount = parseGsInput(document.getElementById('input-amount').value);
+            const person = document.getElementById('input-person').value.trim();
+            const voucher = document.getElementById('input-voucher').value.trim();
+            const category = document.getElementById('input-category').value;
+
+            if (amount <= 0) {
+                showToast('Ingresa un monto válido mayor a 0 Gs.', 'error');
+                return;
+            }
+            if (!person) {
+                showToast('Indica la persona, cliente o proveedor.', 'error');
+                return;
+            }
+
+            const newMov = {
+                id: Date.now(),
+                time: getCurrentTimeStr(),
+                type: state.currentType,
+                category,
+                person,
+                voucher: voucher || '—',
+                amount
+            };
+
+            if (state.currentType === 'TRANSFERENCIA') {
+                const fromAcc = document.getElementById('input-from-account').value;
+                const toAcc = document.getElementById('input-to-account').value;
+                if (fromAcc === toAcc) {
+                    showToast('La cuenta de origen y destino deben ser diferentes.', 'error');
+                    return;
+                }
+                newMov.fromAccount = fromAcc;
+                newMov.toAccount = toAcc;
+                newMov.account = `${fromAcc} → ${toAcc}`;
+            } else {
+                const acc = document.getElementById('input-account').value;
+                newMov.account = acc;
+                if (state.currentType === 'INGRESO' && acc === 'POS') {
+                    newMov.posStatus = 'PENDIENTE';
+                }
+            }
+
+            state.movements.unshift(newMov);
+
+            // Reset inputs
+            document.getElementById('input-amount').value = '';
+            document.getElementById('input-person').value = '';
+            document.getElementById('input-voucher').value = '';
+
+            renderAll();
+            showToast(`Movimiento registrado: ${formatGs(amount)}`, 'success');
+        }
+
+        function deleteMovement(id) {
+            state.movements = state.movements.filter(m => m.id !== id);
+            state.selectedPosIds.delete(id);
+            renderAll();
+            showToast('Movimiento eliminado del registro.', 'warning');
+        }
+
+        // --- TABS & FILTERS ---
+        function switchTab(tab) {
+            const btnDiario = document.getElementById('tab-btn-diario');
+            const btnPos = document.getElementById('tab-btn-pos');
+            const viewDiario = document.getElementById('view-diario');
+            const viewPos = document.getElementById('view-pos');
+
+            if (tab === 'diario') {
+                btnDiario.className = 'pb-3.5 px-1 border-b-2 border-vet-600 text-vet-700 font-bold text-sm flex items-center gap-2 transition';
+                btnPos.className = 'pb-3.5 px-1 border-b-2 border-transparent text-slate-500 hover:text-slate-800 font-semibold text-sm flex items-center gap-2 transition';
+                viewDiario.classList.remove('hidden');
+                viewPos.classList.add('hidden');
+            } else {
+                btnPos.className = 'pb-3.5 px-1 border-b-2 border-vet-600 text-vet-700 font-bold text-sm flex items-center gap-2 transition';
+                btnDiario.className = 'pb-3.5 px-1 border-b-2 border-transparent text-slate-500 hover:text-slate-800 font-semibold text-sm flex items-center gap-2 transition';
+                viewPos.classList.remove('hidden');
+                viewDiario.classList.add('hidden');
+            }
+        }
+
+        function setFilter(filter) {
+            state.currentFilter = filter;
+            document.querySelectorAll('.filter-chip').forEach(btn => {
+                if (btn.dataset.filter === filter) {
+                    btn.className = 'filter-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white transition';
+                } else {
+                    btn.className = 'filter-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+                }
+            });
+            renderMovementsTable();
+        }
+
+        // --- POS RECONCILIATION ---
+        function toggleSelectPOS(id) {
+            if (state.selectedPosIds.has(id)) {
+                state.selectedPosIds.delete(id);
+            } else {
+                state.selectedPosIds.add(id);
+            }
+            updateReconcileButton();
+        }
+
+        function toggleSelectAllPOS(checkbox) {
+            const pendingPos = state.movements.filter(m => m.account === 'POS' && m.posStatus === 'PENDIENTE');
+            if (checkbox.checked) {
+                pendingPos.forEach(m => state.selectedPosIds.add(m.id));
+            } else {
+                state.selectedPosIds.clear();
+            }
+            renderPOSTable();
+        }
+
+        function updateReconcileButton() {
+            const btn = document.getElementById('btn-reconcile-pos');
+            const text = document.getElementById('btn-reconcile-text');
+            let total = 0;
+
+            state.movements.forEach(m => {
+                if (state.selectedPosIds.has(m.id) && m.posStatus === 'PENDIENTE') {
+                    total += m.amount;
+                }
+            });
+
+            text.textContent = `Confirmar Acreditación en Banco (${formatGs(total)})`;
+            btn.disabled = total === 0;
+        }
+
+        function reconcileSelectedPOS() {
+            let reconciledCount = 0;
+            let reconciledTotal = 0;
+
+            state.movements.forEach(m => {
+                if (state.selectedPosIds.has(m.id) && m.posStatus === 'PENDIENTE') {
+                    m.posStatus = 'ACREDITADO';
+                    reconciledCount++;
+                    reconciledTotal += m.amount;
+                }
+            });
+
+            if (reconciledCount > 0) {
+                // Log an informative transfer entry in the daily book
+                state.movements.unshift({
+                    id: Date.now(),
+                    time: getCurrentTimeStr(),
+                    type: 'TRANSFERENCIA',
+                    fromAccount: 'POS_ALREADY_MOVED', // Visual log only since posStatus change already moved the math
+                    toAccount: 'BANCO_ALREADY_MOVED',
+                    account: 'POS → BANCO',
+                    category: 'Acreditación de Lote POS',
+                    person: `Conciliación de ${reconciledCount} cupón(es) POS acreditados en banco`,
+                    voucher: 'Lote Conciliado',
+                    amount: reconciledTotal,
+                    isPosReconciliationLog: true
+                });
+
+                state.selectedPosIds.clear();
+                document.getElementById('select-all-pos').checked = false;
+                renderAll();
+                showToast(`¡Listo! Se acreditaron ${formatGs(reconciledTotal)} en la Cuenta Bancaria.`, 'success');
+            }
+        }
+
+        // --- RENDER FUNCTIONS ---
+        function getAccountBadge(m) {
+            if (m.type === 'TRANSFERENCIA') {
+                const label = m.isPosReconciliationLog ? '💳 POS → 🏦 Banco' : `${formatAccName(m.fromAccount)} → ${formatAccName(m.toAccount)}`;
+                return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200">${label}</span>`;
+            }
+            if (m.account === 'CAJA') {
+                return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-vet-50 text-vet-700 border border-vet-200">💵 Caja Chica</span>`;
+            }
+            if (m.account === 'BANCO') {
+                return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200">🏦 Banco</span>`;
+            }
+            if (m.account === 'POS') {
+                const statusTag = m.posStatus === 'ACREDITADO' 
+                    ? `<span class="ml-1 text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded">Acreditado</span>`
+                    : `<span class="ml-1 text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.2 rounded">Pendiente</span>`;
+                return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">💳 POS ${statusTag}</span>`;
+            }
+            return m.account;
+        }
+
+        function formatAccName(code) {
+            if (code === 'CAJA') return '💵 Caja';
+            if (code === 'BANCO') return '🏦 Banco';
+            if (code === 'POS') return '💳 POS';
+            return code;
+        }
+
+        function renderMovementsTable() {
+            const tbody = document.getElementById('movements-table-body');
+            const filtered = state.movements.filter(m => {
+                if (state.currentFilter === 'ALL') return true;
+                if (state.currentFilter === 'INGRESO') return m.type === 'INGRESO';
+                if (state.currentFilter === 'EGRESO') return m.type === 'EGRESO';
+                if (state.currentFilter === 'CAJA') return m.account === 'CAJA' || m.fromAccount === 'CAJA' || m.toAccount === 'CAJA';
+                if (state.currentFilter === 'BANCO') return m.account === 'BANCO' || m.fromAccount === 'BANCO' || m.toAccount === 'BANCO' || m.isPosReconciliationLog;
+                if (state.currentFilter === 'POS') return m.account === 'POS' || m.fromAccount === 'POS' || m.isPosReconciliationLog;
+                return true;
+            });
+
+            document.getElementById('visible-count').textContent = filtered.length;
+            document.getElementById('badge-total-movs').textContent = state.movements.length;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="px-4 py-10 text-center text-slate-400 text-sm">
+                            No hay movimientos registrados con este filtro.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(m => {
+                let typeBadge = '';
+                let amountClass = '';
+                let amountPrefix = '';
+
+                if (m.type === 'INGRESO') {
+                    typeBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Ingreso</span>`;
+                    amountClass = 'text-emerald-600 font-bold';
+                    amountPrefix = '+';
+                } else if (m.type === 'EGRESO') {
+                    typeBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800">Egreso</span>`;
+                    amountClass = 'text-rose-600 font-bold';
+                    amountPrefix = '-';
+                } else {
+                    typeBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-800">Interno</span>`;
+                    amountClass = 'text-sky-700 font-bold';
+                    amountPrefix = '⇄ ';
+                }
+
+                return `
+                    <tr class="hover:bg-slate-50/80 transition">
+                        <td class="px-4 py-3 whitespace-nowrap text-xs font-medium text-slate-500">${m.time}</td>
+                        <td class="px-4 py-3 whitespace-nowrap">${typeBadge}</td>
+                        <td class="px-4 py-3 whitespace-nowrap">${getAccountBadge(m)}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-xs font-semibold text-slate-700">${m.category}</td>
+                        <td class="px-4 py-3 text-xs sm:text-sm text-slate-800 font-medium">${m.person}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-500 font-mono">${m.voucher}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-right text-sm ${amountClass}">${amountPrefix}${formatGs(m.amount)}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-center">
+                            <button onclick="deleteMovement(${m.id})" title="Eliminar registro" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderPOSTable() {
+            const tbody = document.getElementById('pos-table-body');
+            const posMovs = state.movements.filter(m => m.account === 'POS' && m.type === 'INGRESO');
+            const pendingCount = posMovs.filter(m => m.posStatus === 'PENDIENTE').length;
+
+            document.getElementById('badge-pending-pos').textContent = pendingCount;
+
+            if (posMovs.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="px-4 py-10 text-center text-slate-400 text-sm">
+                            Aún no se registraron cobros con tarjeta (POS) en el día.
+                        </td>
+                    </tr>
+                `;
+                updateReconcileButton();
+                return;
+            }
+
+            tbody.innerHTML = posMovs.map(m => {
+                const isPending = m.posStatus === 'PENDIENTE';
+                const isChecked = state.selectedPosIds.has(m.id);
+
+                return `
+                    <tr class="${isPending ? 'bg-white hover:bg-amber-50/40' : 'bg-slate-50/60 text-slate-500'} transition">
+                        <td class="px-4 py-3 text-center">
+                            ${isPending 
+                                ? `<input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleSelectPOS(${m.id})" class="rounded border-slate-300 text-vet-600 focus:ring-vet-500 h-4 w-4 cursor-pointer">`
+                                : `<span class="text-emerald-600 font-bold">✓</span>`
+                            }
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap text-xs font-medium">${m.time}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-xs font-mono font-semibold text-slate-700">${m.voucher}</td>
+                        <td class="px-4 py-3 text-xs sm:text-sm font-medium ${isPending ? 'text-slate-900' : 'text-slate-500'}">${m.person}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-xs">${m.category}</td>
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            ${isPending 
+                                ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Pendiente de acreditar</span>`
+                                : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Acreditado en Banco</span>`
+                            }
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap text-right text-sm font-bold ${isPending ? 'text-amber-700' : 'text-slate-600'}">
+                            ${formatGs(m.amount)}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            updateReconcileButton();
+        }
+
+        function renderAll() {
+            const { caja, cajaIn, cajaOut, banco, posPending, posPendingCount } = calculateBalances();
+
+            document.getElementById('initial-cash-display').textContent = formatGs(state.initialCash);
+            document.getElementById('initial-bank-display').textContent = formatGs(state.initialBank);
+
+            document.getElementById('balance-caja').textContent = formatGs(caja);
+            document.getElementById('caja-in-summary').textContent = `+${formatGs(cajaIn)} hoy`;
+            document.getElementById('caja-out-summary').textContent = `-${formatGs(cajaOut)} hoy`;
+
+            document.getElementById('balance-banco').textContent = formatGs(banco);
+            document.getElementById('balance-pos').textContent = formatGs(posPending);
+            document.getElementById('pos-pending-count').textContent = `${posPendingCount} operación(es) pendiente(s)`;
+
+            renderMovementsTable();
+            renderPOSTable();
+        }
+
+        // --- MODALS LOGIC ---
+        function openArqueoModal() {
+            const { caja, cajaIn, cajaOut, banco, posPending } = calculateBalances();
+
+            document.getElementById('arqueo-inicial').textContent = formatGs(state.initialCash);
+            document.getElementById('arqueo-ingresos').textContent = `+${formatGs(cajaIn)}`;
+            document.getElementById('arqueo-egresos').textContent = `-${formatGs(cajaOut)}`;
+            document.getElementById('arqueo-esperado').textContent = formatGs(caja);
+            document.getElementById('arqueo-banco-info').textContent = formatGs(banco);
+            document.getElementById('arqueo-pos-info').textContent = formatGs(posPending);
+
+            document.getElementById('arqueo-fisico-input').value = '';
+            document.getElementById('arqueo-result-box').className = 'rounded-xl p-4 border border-slate-200 bg-slate-50 text-center';
+            document.getElementById('arqueo-result-box').innerHTML = `<p class="text-xs text-slate-500">Ingresa el monto contado arriba para verificar si la caja cuadra.</p>`;
+
+            const modal = document.getElementById('modal-arqueo');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeArqueoModal() {
+            const modal = document.getElementById('modal-arqueo');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function calculateArqueoDiff() {
+            const { caja } = calculateBalances();
+            const rawInput = document.getElementById('arqueo-fisico-input').value;
+            const box = document.getElementById('arqueo-result-box');
+
+            if (!rawInput) {
+                box.className = 'rounded-xl p-4 border border-slate-200 bg-slate-50 text-center';
+                box.innerHTML = `<p class="text-xs text-slate-500">Ingresa el monto contado arriba para verificar si la caja cuadra.</p>`;
+                return;
+            }
+
+            const counted = parseGsInput(rawInput);
+            const diff = counted - caja;
+
+            if (diff === 0) {
+                box.className = 'rounded-xl p-4 border-2 border-emerald-500 bg-emerald-50 text-center';
+                box.innerHTML = `
+                    <p class="text-sm font-extrabold text-emerald-800">✅ ¡Caja Cuadrada Perfecta!</p>
+                    <p class="text-xs text-emerald-700 mt-0.5">El efectivo físico coincide exactamente con el sistema (${formatGs(caja)}).</p>
+                `;
+            } else if (diff > 0) {
+                box.className = 'rounded-xl p-4 border-2 border-sky-500 bg-sky-50 text-center';
+                box.innerHTML = `
+                    <p class="text-sm font-extrabold text-sky-800">ℹ️ Sobrante en Caja: +${formatGs(diff)}</p>
+                    <p class="text-xs text-sky-700 mt-0.5">Hay más efectivo físico que lo registrado. Revisa si faltó anotar algún ingreso.</p>
+                `;
+            } else {
+                box.className = 'rounded-xl p-4 border-2 border-rose-500 bg-rose-50 text-center';
+                box.innerHTML = `
+                    <p class="text-sm font-extrabold text-rose-800">⚠️ Faltante en Caja: ${formatGs(diff)}</p>
+                    <p class="text-xs text-rose-700 mt-0.5">Falta efectivo respecto al sistema. Revisa si salió algún gasto o vuelto sin anotar.</p>
+                `;
+            }
+        }
+
+        function confirmCloseRegister() {
+            state.isClosed = true;
+            const badge = document.getElementById('status-badge');
+            badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-800';
+            badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-600"></span> Caja Cerrada (Arqueada)`;
+
+            closeArqueoModal();
+            showToast('Cierre y arqueo del día confirmados correctamente.', 'success');
+        }
+
+        function openEditInitialModal() {
+            document.getElementById('edit-initial-cash').value = state.initialCash.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            document.getElementById('edit-initial-bank').value = state.initialBank.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            const modal = document.getElementById('modal-initial');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditInitialModal() {
+            const modal = document.getElementById('modal-initial');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveInitialBalances() {
+            state.initialCash = parseGsInput(document.getElementById('edit-initial-cash').value);
+            state.initialBank = parseGsInput(document.getElementById('edit-initial-bank').value);
+            closeEditInitialModal();
+            renderAll();
+            showToast('Saldos iniciales actualizados.', 'success');
+        }
+
+        // --- INITIALIZATION ---
+        window.onload = function() {
+            setFormattedDate();
+            setMovementType('INGRESO');
+            renderAll();
+        };
+    </script>
+</body>
+</html>
